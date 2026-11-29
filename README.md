@@ -12,13 +12,13 @@ I developed Moti Store as a mobile-first Progressive Web App (PWA) for managing 
 
 I designed the interface to be compact and easy to use on a phone, with offline access to previously cached data and separate viewer and editor permissions.
 
-**Current version:** v2.4.0 — [Feature version history](FEATURES_VERSION.md)
+**Current version:** v2.4.1 — [Feature version history](FEATURES_VERSION.md)
 
 ## Key features
 
 - **Weight and price calculator:** I can enter grams or rupees in eligible expanded cards. The calculator uses the 1 kg rate first, otherwise the largest valid loose weight rate, without changing saved prices.
 - **Multiple rates:** I can store different quantities and whole-rupee prices under one product.
-- **Compact mobile UI:** I use a sticky icon-and-search header, smaller category chips, and a bottom item counter. The first saved rate is displayed by default, with expandable options for products having multiple rates. The store icon opens print, sign-out and authorized editing actions.
+- **Compact mobile UI:** I use a sticky icon-and-search header, smaller category chips, and a bottom item counter. The first saved rate is displayed by default, with expandable rate tabs for products having multiple rates and calculator-only expansion for eligible single-rate products. The store icon opens print, sign-out and authorized editing actions.
 - **Smart search:** I rank actual catalog products using exact names, curated synonyms, Hindi transliteration and typo-tolerant Damerau-Levenshtein matching. Hindi, English and Hinglish queries use one search box.
 - **Simple product editing:** I edit a single English/Hinglish name and rates; existing Hindi aliases remain available for search.
 - **Real-time synchronization:** Firestore keeps the rate list synchronized across devices.

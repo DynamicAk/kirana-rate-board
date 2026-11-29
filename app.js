@@ -355,7 +355,7 @@ function createProductRow(entry, isEdit) {
               </button>
               ${isEdit ? `<button type="button" class="compact-edit no-print" onclick="openPriceModal('${id}')" aria-label="Edit ${escapeHTML(names.en || names.hi)}">✎</button>` : ""}
             </div>
-            <div class="compact-rates">${allRates}</div>
+            ${many ? `<div class="compact-rates">${allRates}</div>` : ""}
             ${base ? `<div class="weight-calculator no-print"><label>Weight (g)<input type="number" min="0" step="any" inputmode="decimal" placeholder="Grams" class="calc-weight"></label><label>Price (₹)<input type="number" min="0" step="any" inputmode="decimal" placeholder="Rupees" class="calc-price"></label></div>` : ""}
             ${isEdit ? `<div class="compact-actions no-print">
               <select aria-label="Category" onchange="updateCategory('${id}',this.value)">${categoryOptions}</select>
