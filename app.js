@@ -276,7 +276,9 @@ function renderCategoryPills() {
 }
 
 window.setMode = function (mode) {
-  currentMode = mode === "edit" && isEditor ? "edit" : "view";
+  const nextMode = mode === "edit" && isEditor ? "edit" : "view";
+  if (nextMode !== currentMode) window.closeHelpTutorial?.();
+  currentMode = nextMode;
   try { localStorage.setItem(MODE_KEY, currentMode); } catch (err) {}
 
   const isEdit = currentMode === "edit";
@@ -680,12 +682,15 @@ let tutorialClose = null;
 window.closeHelpTutorial = () => { tutorialRequest++; tutorialClose?.(); tutorialClose = null; };
 window.openHelpTutorial = async () => {
   if (!memberRole) return;
-  const role = memberRole, generation = authGeneration, request = ++tutorialRequest;
+  const role = memberRole, mode = currentMode, generation = authGeneration, request = ++tutorialRequest;
+  const valid = () => request === tutorialRequest && generation === authGeneration && role === memberRole && mode === currentMode;
+  window.closeShopMenu();
   try {
     const module = await import("./tutorial.js");
-    if (request !== tutorialRequest || generation !== authGeneration || role !== memberRole) return;
+    if (!valid()) return;
+    await module.loadTutorialStyle();
+    if (!valid()) return;
     tutorialClose?.();
-    tutorialClose = module.openTutorial(role);
-    window.closeShopMenu();
+    tutorialClose = module.openTutorial(mode === "edit" && role === "editor" ? "edit" : "view");
   } catch (error) { if (request === tutorialRequest) showToast("Unable to load tutorial. Try again.", "!"); }
 };

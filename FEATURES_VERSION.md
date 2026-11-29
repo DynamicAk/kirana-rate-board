@@ -1,5 +1,12 @@
 # Moti Store — Feature Versions
 
+## v2.5.1 — Mode-specific bilingual tutorials (2026-11-29)
+- **Added:** English/Hindi toggle with remembered language and unchanged current step.
+- **Changed:** Help opens the active mode's text-only guide directly; dark red spotlight; tutorial JS and CSS fetched only on demand and cached after first use.
+- **Removed:** Tutorial selection screen and sample practice UI. Normal product tools are unchanged.
+- **Tech:** Vanilla JavaScript, CSS, localStorage and service worker. No new dependencies or database changes.
+- **Verification:** Static integration checks; real browser, offline and mobile tests remain unverified.
+
 ## v2.5.0 — On-demand help and tutorials (2026-11-29)
 - **Added:** Help & Tutorial menu, viewer guided tour, editor-only guided practice for editing rates, adding items and deleting demo items. Next, Previous, Skip, Finish and restart controls.
 - **Changed:** Lazy-loaded tutorial module, versioned offline app shell; role changes close the tutorial.
