@@ -299,13 +299,43 @@ document.addEventListener("keydown", e => {
   }
 });
 
+
+function weightInGrams(quantity) {
+  let q = String(quantity).normalize("NFC").toLowerCase().trim();
+  if (/\b(packet|pkt|pack|piece|pcs?|bottle|bag|sack|bundle|litre|liter)\b|पैकेट/.test(q)) return null;
+  q = q.replace(/½/g,"0.5").replace(/¼/g,"0.25").replace(/¾/g,"0.75").replace(/\s*\(\s*1\s*paw\s*\)\s*$/,"").trim();
+  const m = q.match(/^(\d+(?:\.\d+)?|\.\d+)\s*(kg|kgs|kilograms?|g|gm|gms|grams?|paw|pav|पाव|ग्राम|किलो)$/);
+  if (!m) return null;
+  const grams = Number(m[1]) * (/^(kg|kgs|kilograms?|किलो)$/.test(m[2]) ? 1000 : /^(paw|pav|पाव)$/.test(m[2]) ? 250 : 1);
+  return Number.isFinite(grams) && grams > 0 ? grams : null;
+}
+function calculatorRate(entry, rates) {
+  const name = [entry.itemName, entry.nameEn, entry.nameHi].join(" ");
+  if (/\b(packet|pkt|pack|packaged|piece|pcs?|bottle|bag|sack)\b|पैकेट/i.test(name)) return null;
+  if (!Array.isArray(entry.variants) && !/^\s*₹?\s*\d+\s*$/.test(String(entry.price ?? ""))) return null;
+  const candidates = rates.map(r => ({grams:weightInGrams(r.quantity),price:r.price})).filter(r => r.grams && Number.isSafeInteger(r.price) && r.price > 0);
+  candidates.sort((a,b) => Number(b.grams === 1000)-Number(a.grams === 1000) || b.grams-a.grams || b.price-a.price);
+  return candidates[0] || null;
+}
+function calculateOther(value, base, fromWeight) {
+  if (value === "" || !Number.isFinite(Number(value)) || Number(value)<0) return "";
+  const result = fromWeight ? Number(value)*base.price/base.grams : Number(value)*base.grams/base.price;
+  if (!Number.isFinite(result) || result > Number.MAX_SAFE_INTEGER) return "";
+  // Remove tiny floating point noise at integer boundaries.
+  const nearest = Math.round(result);
+  const stable = Math.abs(result-nearest) <= Math.min(1e-9, Number.EPSILON*Math.max(1,result)*4) ? nearest : result;
+  return String(fromWeight ? Math.ceil(stable) : Math.floor(stable));
+}
+
 function createProductRow(entry, isEdit) {
     const id = escapeHTML(entry.id);
     const rates = ratesOf(entry);
     const first = rates[0] || { quantity: "—", price: 0 };
     const names = namesOf(entry);
     const many = rates.length > 1;
-    const open = many && expandedItems.has(entry.id);
+    const base = calculatorRate(entry, rates);
+    const expandable = many || !!base;
+    const open = expandable && expandedItems.has(entry.id);
     const categoryOptions = isEdit ? CATEGORIES.map(cat =>
       `<option value="${escapeHTML(cat)}"${entry.category === cat ? " selected" : ""}>${CATEGORY_ICONS[cat] || "📦"} ${escapeHTML(cat)}</option>`
     ).join("") : "";
@@ -318,14 +348,15 @@ function createProductRow(entry, isEdit) {
         <td class="col-item" colspan="${isEdit ? 5 : 3}">
           <div class="compact-item">
             <div class="compact-main">
-              <button type="button" class="compact-summary" ${many ? `onclick="toggleRates('${id}')" aria-expanded="${open}"` : 'disabled'} aria-label="${escapeHTML(names.hi || names.en)} ${many ? 'show or hide rates' : 'single rate'}">
+              <button type="button" class="compact-summary" ${expandable ? `onclick="toggleRates('${id}')" aria-expanded="${open}"` : 'disabled'} aria-label="${escapeHTML(names.hi || names.en)} ${expandable ? 'show or hide rates' : 'single rate'}">
                 <span class="compact-names"><strong>${escapeHTML(names.hi || names.en)}</strong>${names.hi && names.en ? `<small>${escapeHTML(names.en)}</small>` : ""}</span>
                 <span class="compact-primary"><strong>₹${first.price}</strong><small>${escapeHTML(first.quantity)}</small></span>
-                ${many ? `<span class="compact-chevron" aria-hidden="true">${open ? "⌃" : "⌄"}</span>` : ""}
+                ${expandable ? `<span class="compact-chevron" aria-hidden="true">${open ? "⌃" : "⌄"}</span>` : ""}
               </button>
               ${isEdit ? `<button type="button" class="compact-edit no-print" onclick="openPriceModal('${id}')" aria-label="Edit ${escapeHTML(names.en || names.hi)}">✎</button>` : ""}
             </div>
             <div class="compact-rates">${allRates}</div>
+            ${base ? `<div class="weight-calculator no-print"><label>Weight (g)<input type="number" min="0" step="any" inputmode="decimal" placeholder="Grams" class="calc-weight"></label><label>Price (₹)<input type="number" min="0" step="any" inputmode="decimal" placeholder="Rupees" class="calc-price"></label></div>` : ""}
             ${isEdit ? `<div class="compact-actions no-print">
               <select aria-label="Category" onchange="updateCategory('${id}',this.value)">${categoryOptions}</select>
               <button onclick="insertRowAfter('${id}')">+ Below</button>
@@ -333,6 +364,12 @@ function createProductRow(entry, isEdit) {
             </div>` : ""}
           </div>
         </td>`;
+    if (base) {
+      const weight = row.querySelector('.calc-weight');
+      const price = row.querySelector('.calc-price');
+      weight.addEventListener('input', () => { price.value = calculateOther(weight.value, base, true); });
+      price.addEventListener('input', () => { weight.value = calculateOther(price.value, base, false); });
+    }
     return row;
 }
 
@@ -373,7 +410,10 @@ function renderTable() {
   });
   const wanted = new Set(desired);
   for (const child of Array.from(tbody.children)) {
-    if (!wanted.has(child)) child.remove();
+    if (!wanted.has(child)) {
+      child.querySelectorAll('.weight-calculator input').forEach(input => { input.value = ''; });
+      child.remove();
+    }
   }
   // Reconcile relevance/notebook order without reparsing HTML.
   let cursor = tbody.firstElementChild;
@@ -398,7 +438,10 @@ window.toggleRates = id => {
   const summary = row && row.querySelector(".compact-summary");
   if (!summary || summary.disabled) return;
   const open = !expandedItems.has(id);
-  if (open) expandedItems.add(id); else expandedItems.delete(id);
+  if (open) expandedItems.add(id); else {
+    expandedItems.delete(id);
+    row.querySelectorAll('.weight-calculator input').forEach(input => { input.value = ''; });
+  }
   row.classList.toggle("rates-expanded", open);
   summary.setAttribute("aria-expanded", String(open));
   summary.querySelector(".compact-chevron").textContent = open ? "⌃" : "⌄";
