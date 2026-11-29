@@ -5,6 +5,7 @@
 - **Changed:** Use 1 kg rate first, otherwise highest weight; ties use highest price. Exclude explicit package labels, non-weight and ambiguous units.
 - **Removed:** No existing features or prices.
 - **Tech:** Vanilla JavaScript, CSS, versioned PWA cache. No database writes or new dependencies.
+- **Verification:** 15 calculation and unit-selection tests passed against committed JavaScript.
 - **Limitations:** Product classification uses existing names and quantity labels; unlabeled packaged items cannot be reliably distinguished. Live catalog and device testing not performed.
 
 ## v2.3.4 — Immediate startup shell and skeleton loading (2026-11-29)
