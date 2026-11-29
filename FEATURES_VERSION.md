@@ -1,4 +1,9 @@
-# Kirana Rate Board — Feature Versions
+# Moti Store — Feature Versions
+
+## v2.3.1 — Moti Store branding (2026-11-29)
+- **Changed:** App, login, print heading and installed app name to Moti Store; search clear (✕) icon is red; microphone moved to the left, replacing the magnifying glass.
+- **Removed:** Previous user-facing Rate Board branding; no functional features removed.
+- **Tech:** HTML, Tailwind CSS, PWA manifest and refreshed service worker cache.
 
 ## v2.3 — Single-name product editor (2026-11-29)
 - **Changed:** One English/Hinglish name field; existing Hindi aliases and multi-rate editing retained. New items start without a Hindi alias.

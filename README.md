@@ -1,4 +1,4 @@
-# Kirana Rate Board
+# Moti Store
 
 ## Problem I wanted to solve
 
@@ -8,11 +8,11 @@ I wanted to build a simple digital rate board that solves these problems without
 
 ## About the project
 
-I developed Kirana Rate Board as a mobile-first Progressive Web App (PWA) for managing grocery prices. I started with 125 grocery items and used Firebase Firestore to store the rates centrally so that shop staff can access the same updated list on different devices.
+I developed Moti Store as a mobile-first Progressive Web App (PWA) for managing grocery prices. I started with 125 grocery items and used Firebase Firestore to store the rates centrally so that shop staff can access the same updated list on different devices.
 
 I designed the interface to be compact and easy to use on a phone, with offline access to previously cached data and separate viewer and editor permissions.
 
-**Current version:** v2.3 — [Feature version history](FEATURES_VERSION.md)
+**Current version:** v2.3.1 — [Feature version history](FEATURES_VERSION.md)
 
 ## Key features
 
