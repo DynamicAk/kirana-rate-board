@@ -12,11 +12,11 @@ I developed Moti Store as a mobile-first Progressive Web App (PWA) for managing 
 
 I designed the interface to be compact and easy to use on a phone, with offline access to previously cached data and separate viewer and editor permissions.
 
-**Current version:** v2.5.0 — [Feature version history](FEATURES_VERSION.md)
+**Current version:** v2.5.1 — [Feature version history](FEATURES_VERSION.md)
 
 ## Key features
 
-- **Help & Tutorial:** I can open a guided tour from the store icon menu whenever I need it. Editors have a separate hands-on tutorial with disposable sample data; no real products are changed. Tutorials never open automatically.
+- **Help & Tutorial:** I can open a guided tour from the store icon menu whenever I need it. View Mode opens only the usage guide and Edit Mode opens only the editing guide. I can switch between English and Hindi at any step. The guide highlights real controls in dark red and uses written instructions only. Tutorial assets are fetched on demand and cached for later offline use; tutorials never open automatically.
 
 - **Weight and price calculator:** I can enter grams or rupees in eligible expanded cards. The calculator uses the 1 kg rate first, otherwise the largest valid loose weight rate, without changing saved prices.
 - **Multiple rates:** I can store different quantities and whole-rupee prices under one product.
