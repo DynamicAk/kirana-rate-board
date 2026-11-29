@@ -212,9 +212,7 @@
       <form id="price-form" class="bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-5 shadow-xl">
         <h2 id="price-modal-title" class="text-lg font-bold mb-3">Edit product & rates</h2>
         <label for="product-english" class="block text-sm font-semibold mb-1">English / Hinglish name</label>
-        <input id="product-english" required oninput="autoHindiName()" class="w-full border border-slate-300 rounded-xl p-3 mb-3" placeholder="Dal">
-        <label for="product-hindi" class="block text-sm font-semibold mb-1">Hindi name (automatic suggestion; editable)</label>
-        <input id="product-hindi" oninput="markHindiEdited()" class="w-full border border-slate-300 rounded-xl p-3 mb-3" placeholder="दाल">
+        <input id="product-english" required class="w-full border border-slate-300 rounded-xl p-3 mb-3" placeholder="Dal">
         <div class="text-sm font-semibold mb-1">Quantity and whole-number price (₹)</div>
         <div id="rate-fields"></div>
         <button type="button" onclick="addRateField()" class="w-full border border-amber-500 rounded-xl p-2.5 text-amber-800 font-semibold mb-4">+ Add another rate</button>

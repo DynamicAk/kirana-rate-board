@@ -1,13 +1,4 @@
 // Offline catalog-aware bilingual ranked search. No external search API.
-const HINDI = {
-  "dal":"दाल","daal":"दाल","toor":"तूर","tur":"तूर","arhar":"अरहर","moong":"मूंग","mung":"मूंग","masoor":"मसूर","urad":"उड़द","chana":"चना","chole":"छोले","rajma":"राजमा",
-  "atta":"आटा","aata":"आटा","ata":"आटा","flour":"आटा","besan":"बेसन","maida":"मैदा","rice":"चावल","chawal":"चावल","sugar":"चीनी","chini":"चीनी","cheeni":"चीनी",
-  "salt":"नमक","namak":"नमक","oil":"तेल","tel":"तेल","ghee":"घी","haldi":"हल्दी","turmeric":"हल्दी","mirch":"मिर्च","mirchi":"मिर्च","chilli":"मिर्च","chili":"मिर्च",
-  "jeera":"जीरा","cumin":"जीरा","dhaniya":"धनिया","coriander":"धनिया","poha":"पोहा","suji":"सूजी","sooji":"सूजी","daliya":"दलिया","jaggery":"गुड़","gud":"गुड़",
-  "badam":"बादाम","almond":"बादाम","kaju":"काजू","cashew":"काजू","kismis":"किशमिश","raisins":"किशमिश","sabudana":"साबूदाना","papad":"पापड़","ajwain":"अजवाइन",
-  "wheat":"गेहूं","gram":"चना","black":"काला","red":"लाल","white":"सफेद","green":"हरा","yellow":"पीला","powder":"पाउडर","whole":"साबुत","mustard":"सरसों","sarson":"सरसों",
-  "tea":"चाय","chai":"चाय","coffee":"कॉफी","soap":"साबुन","sabun":"साबुन","biscuit":"बिस्कुट","biscuits":"बिस्कुट","packet":"पैकेट"
-};
 
 function normalize(v){return String(v??"").toLowerCase().normalize("NFKC").replace(/[\u200c\u200d]/g,"").replace(/[०-९]/g,ch=>String(ch.charCodeAt(0)-0x966)).replace(/[^\p{L}\p{M}\p{N}]+/gu," ").trim().replace(/\s+/g," ");}
 const GROUPS = [
@@ -437,12 +428,7 @@ const GROUPS = [
     "चाय"
   ]
 ];
-export function suggestHindi(text) {
-  const words=normalize(text).split(" ").filter(Boolean);
-  if(!words.length)return "";
-  // Unknown words are left unchanged for manual correction; never invent a translation.
-  return words.map(w=>HINDI[w]||w).join(" ");
-}
+
 
 function romanize(v){
  const cons={"क":"k","ख":"kh","ग":"g","घ":"gh","ङ":"n","च":"ch","छ":"chh","ज":"j","झ":"jh","ञ":"n","ट":"t","ठ":"th","ड":"d","ढ":"dh","ण":"n","त":"t","थ":"th","द":"d","ध":"dh","न":"n","प":"p","फ":"ph","ब":"b","भ":"bh","म":"m","य":"y","र":"r","ल":"l","व":"v","श":"sh","ष":"sh","स":"s","ह":"h","ळ":"l"};
