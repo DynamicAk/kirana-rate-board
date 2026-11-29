@@ -14,6 +14,9 @@ import { rankItems, chooseTranscript } from "./smart-search.js";
 import { extractKeywords } from "./voice.js";
 
 const MODE_KEY = "kirana_store_ui_mode_v5";
+const startup = window.motiStartup;
+startup?.mark("moduleReadyMs");
+function startupState(state, message) { startup?.set(state, message); }
 
 const CATEGORIES = [
   "Atta & Flours", "Dal & Pulses", "Rice & Grains", "Spices & Masala", "Oil & Ghee",
@@ -123,15 +126,19 @@ function clearCatalog() {
 function enterApp(role) {
   if (role !== "viewer" && role !== "editor") {
     clearCatalog();
-    setStatus(role === null ? "● Checking access. Reconnect to verify your account." :
-      "● No access. Ask the owner to give your account a role.", "text-rose-600");
+    const message = role === null ? "Reconnect to verify your account." : "No access. Ask the owner to give your account a role.";
+    startupState("error", message);
+    setStatus("● " + message, "text-rose-600");
     return;
   }
   const previousRole = memberRole;
   memberRole = role;
   isEditor = role === "editor";
   // One listener delivers cached products and then server updates.
-  if (!unsubscribeItems) startListening();
+  if (!unsubscribeItems) {
+    startupState("loading");
+    startListening();
+  }
   if (previousRole !== role) {
     let savedMode = "view";
     try { savedMode = localStorage.getItem(MODE_KEY) || "view"; } catch (e) {}
@@ -144,14 +151,17 @@ onAuthStateChanged(auth, async (user) => {
   if (!user) {
     currentUser = null;
     clearCatalog();
+    startupState("signed-out");
     showLogin();
     return;
   }
   if (currentUser && currentUser.uid !== user.uid) clearCatalog();
   currentUser = user;
+  startupState("loading");
   hideLogin();
   const cachedRole = await readRole(user, false);
   if (generation !== authGeneration || auth.currentUser?.uid !== user.uid) return;
+  startup?.mark("cachedRoleReadyMs");
   enterApp(cachedRole);
   const freshRole = await readRole(user, true);
   if (generation !== authGeneration || auth.currentUser?.uid !== user.uid) return;
@@ -192,6 +202,12 @@ function startListening() {
     else if (m.fromCache) setStatus("● Offline copy", "text-amber-600");
     else setStatus("● Synced", "text-emerald-600");
 
+    // An empty local cache is not a confirmed empty catalog.
+    if (!snap.empty || !m.fromCache) {
+      const needsReadyRender = startup && startup.state !== "ready";
+      startupState("ready");
+      if (!changed && needsReadyRender) renderTable();
+    }
     if (!changed) return; // metadata-only transitions update status, not rows
     items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
 
@@ -205,6 +221,7 @@ function startListening() {
     console.warn(err);
     unsubscribeItems = null;
     if (err.code === "permission-denied" || err.code === "unauthenticated") clearCatalog();
+    startupState("error", "Cannot read products. Check login, permissions or connection.");
     setStatus("● Cannot read data (check login / rules)", "text-rose-600");
   });
 }
@@ -343,7 +360,7 @@ function renderTable() {
 
   document.getElementById("visible-count").textContent = filtered.length;
   document.getElementById("total-count").textContent = items.length;
-  emptyState.classList.toggle("hidden", filtered.length > 0 || (items.length === 0 && !currentUser));
+  emptyState.classList.toggle("hidden", filtered.length > 0 || !memberRole || (startup && startup.state !== "ready"));
 
   // Keep existing DOM nodes and their state; detach only excluded rows.
   const desired = filtered.map(entry => {
@@ -604,6 +621,9 @@ window.startVoice = () => {
 if (!SpeechRec) document.getElementById("mic-btn").classList.add("hidden");
 
 // ---------- PWA ----------
+renderCategoryPills();
+document.getElementById("search-panel").inert = false;
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  // Check updates independent of fonts and other load events.
+  navigator.serviceWorker.register("sw.js").catch(() => {});
 }

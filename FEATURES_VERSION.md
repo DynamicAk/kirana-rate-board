@@ -1,5 +1,12 @@
 # Moti Store — Feature Versions
 
+## v2.3.4 — Immediate startup shell and skeleton loading (2026-11-29)
+- **Added:** Six lightweight product skeletons, category placeholders, subtle reduced-motion-aware shimmer, loading timeout/retry, and local startup timing marks (FCP, shell, module, role and products).
+- **Changed:** Inline critical shell CSS; asynchronous Tailwind and Google Fonts stylesheets; skeletons disappear on available cached/server data, sign-out or error; service-worker update check starts without waiting for window load.
+- **Removed:** Render-blocking external stylesheet requests and misleading empty search during initial loading. No user-facing features removed.
+- **Tech:** HTML/CSS, Vanilla JS, PerformanceObserver, User Timing API, Firebase and versioned PWA cache. No paid services or Firestore rule changes.
+- **Verification:** JavaScript syntax, eight simulated startup-state/metrics checks and static skeleton, async-style, empty-cache and access guards passed. Real mobile FCP, live Firebase, and visual/print checks remain unverified.
+
 ## v2.3.3 — Faster installed app startup (2026-11-29)
 - **Changed:** Versioned cache-first app shell, cached pinned Firebase SDK modules, build-time Tailwind CSS and parallel module preload; email/password-only Auth initialization; cached Firestore snapshots with background sync and metadata-only status updates.
 - **Removed:** Runtime Tailwind compiler, network-first shell requests and metadata-only table redraws. No user-facing feature removed.

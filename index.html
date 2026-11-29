@@ -9,7 +9,8 @@
     <link rel="icon" href="icons/icon-192.png">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <!-- Load Tailwind CSS -->
-    <link rel="stylesheet" href="tailwind.css">
+    <link rel="stylesheet" href="tailwind.css" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="tailwind.css"></noscript>
     <link rel="modulepreload" href="app.js">
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js" crossorigin>
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js" crossorigin>
@@ -17,8 +18,48 @@
     <!-- Load Google Fonts: Inter & Noto Sans Devanagari for crisp Hindi + English rendering -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <style>
+        /* Critical shell: available without CSS, Firebase or external fonts. */
+        [hidden], .hidden { display: none; }
+        * { box-sizing: border-box; }
+        body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: #f8fafc; color: #1e293b; }
+        #search-panel { background: linear-gradient(90deg,#d97706,#ea580c,#b45309); }
+        #search-panel > div, #footer-status > div { max-width: 80rem; margin: auto; padding: 8px 12px 4px; }
+        #search-panel > div > div { display: flex; align-items: center; gap: 8px; }
+        #shop-menu { position: relative; flex-shrink: 0; }
+        #search-panel > div > div > div { position: relative; flex: 1; min-width: 0; }
+        #search-input { width: 100%; min-height: 44px; padding: 10px 36px 10px 44px; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; font: inherit; font-size: 14px; }
+        #mic-btn, #clear-search { position: absolute; top: 0; bottom: 0; border: 0; background: transparent; align-items: center; justify-content: center; }
+        #mic-btn { left: 4px; width: 36px; display: flex; }
+        #clear-search { right: 10px; color: #dc2626; }
+        #clear-search.hidden, #mic-btn.hidden { display: none; }
+        body > main { flex: 1; width: 100%; max-width: 80rem; margin: auto; padding: 8px; }
+        #catalog-card { background: white; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; }
+        #footer-status { background: white; border-top: 1px solid #e2e8f0; font-size: 12px; color: #64748b; }
+        #footer-status > div { display: flex; justify-content: space-between; gap: 8px; }
+        #footer-status p { margin: 0; }
+        #toast { position: fixed; right: 20px; bottom: 20px; z-index: 50; }
+        #toast.opacity-0 { opacity: 0; pointer-events: none; }
+        #login-screen, #price-modal, #delete-modal { position: fixed; inset: 0; z-index: 60; align-items: center; justify-content: center; }
+        #login-screen.flex, #price-modal.flex, #delete-modal.flex { display: flex; }
+        #login-screen { background: #f8fafc; padding: 16px; }
+        #login-form { background: white; width: 100%; max-width: 384px; padding: 24px; border: 1px solid #e2e8f0; border-radius: 16px; }
+        #login-form label, #login-form input, #login-form button { display: block; width: 100%; }
+        #startup-panel { padding: 5px 0; }
+        .startup-row { display: flex; align-items: center; justify-content: space-between; margin: 5px 8px; padding: 12px; min-height: 74px; border: 1px solid #e2e8f0; border-radius: 12px; }
+        .startup-bars { display: flex; flex-direction: column; gap: 7px; width: 48%; }
+        .startup-price { width: 18%; align-items: flex-end; }
+        .startup-bar, .startup-chip { display: block; border-radius: 8px; background: #e2e8f0; position: relative; overflow: hidden; }
+        .startup-bar { height: 10px; width: 100%; }
+        .startup-bar.short { width: 62%; height: 7px; }
+        .startup-chip { width: 82px; height: 34px; flex-shrink: 0; background: #ffedd5; border-radius: 999px; }
+        .startup-bar::after, .startup-chip::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg,transparent,#ffffff80,transparent); animation: startup-shimmer 1.4s infinite; }
+        @keyframes startup-shimmer { to { transform: translateX(100%); } }
+        @media (prefers-reduced-motion: reduce) { .startup-bar::after, .startup-chip::after { animation: none; } }
+        #startup-error { padding: 24px 16px; text-align: center; color: #475569; }
+        #startup-error button { border: 0; background: #b45309; color: white; border-radius: 10px; padding: 10px 16px; margin-top: 12px; font: inherit; }
+        @media print { #startup-panel, #startup-error { display: none !important; } }
         body {
             font-family: 'Inter', 'Noto Sans Devanagari', sans-serif;
         }
@@ -245,7 +286,7 @@
     </div>
 
     <!-- Compact sticky header -->
-    <header id="search-panel" class="bg-gradient-to-r from-amber-600 via-orange-600 to-amber-700 shadow-sm no-print">
+    <header id="search-panel" inert class="bg-gradient-to-r from-amber-600 via-orange-600 to-amber-700 shadow-sm no-print">
         <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-2 pb-1">
             <div class="flex items-center gap-2">
                 <details id="shop-menu" class="relative shrink-0">
@@ -268,7 +309,9 @@
                     <button id="mic-btn" type="button" onclick="startVoice()" title="Search by voice in Hindi or English" aria-label="Search by voice in Hindi or English" class="absolute inset-y-0 left-1 w-9 flex items-center justify-center text-base cursor-pointer">🎤</button>
                 </div>
             </div>
-            <nav id="category-chips" class="category-chips" aria-label="Quick category filters"></nav>
+            <nav id="category-chips" class="category-chips" aria-label="Quick category filters">
+                <span class="startup-chip" aria-hidden="true"></span><span class="startup-chip" aria-hidden="true"></span><span class="startup-chip" aria-hidden="true"></span><span class="startup-chip" aria-hidden="true"></span>
+            </nav>
         </div>
     </header>
     <main class="flex-grow max-w-7xl w-full mx-auto px-2 sm:px-6 lg:px-8 py-2 sm:py-4">
@@ -280,7 +323,21 @@
         </div>
 
         <!-- 3-Column Table Card -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+        <div id="catalog-card" class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden" aria-busy="true">
+            <div id="startup-panel" role="status" aria-label="Loading products">
+                <div aria-hidden="true">
+                <div class="startup-row"><div class="startup-bars"><span class="startup-bar"></span><span class="startup-bar short"></span></div><div class="startup-bars startup-price"><span class="startup-bar"></span><span class="startup-bar short"></span></div></div>
+                <div class="startup-row"><div class="startup-bars"><span class="startup-bar"></span><span class="startup-bar short"></span></div><div class="startup-bars startup-price"><span class="startup-bar"></span><span class="startup-bar short"></span></div></div>
+                <div class="startup-row"><div class="startup-bars"><span class="startup-bar"></span><span class="startup-bar short"></span></div><div class="startup-bars startup-price"><span class="startup-bar"></span><span class="startup-bar short"></span></div></div>
+                <div class="startup-row"><div class="startup-bars"><span class="startup-bar"></span><span class="startup-bar short"></span></div><div class="startup-bars startup-price"><span class="startup-bar"></span><span class="startup-bar short"></span></div></div>
+                <div class="startup-row"><div class="startup-bars"><span class="startup-bar"></span><span class="startup-bar short"></span></div><div class="startup-bars startup-price"><span class="startup-bar"></span><span class="startup-bar short"></span></div></div>
+                <div class="startup-row"><div class="startup-bars"><span class="startup-bar"></span><span class="startup-bar short"></span></div><div class="startup-bars startup-price"><span class="startup-bar"></span><span class="startup-bar short"></span></div></div>
+                </div>
+            </div>
+            <div id="startup-error" hidden role="status">
+                <div id="startup-error-message">Unable to load products.</div>
+                <button type="button" onclick="location.reload()">Retry</button>
+            </div>
             <div class="md:overflow-x-auto">
                 <table class="w-full text-left border-collapse" id="rate-table">
                     <thead>
@@ -318,6 +375,50 @@
         </div>
     </footer>
 
-    <script type="module" src="app.js"></script>
+    <script>
+      (() => {
+        let timer;
+        const panel = document.getElementById("startup-panel");
+        const error = document.getElementById("startup-error");
+        const card = document.getElementById("catalog-card");
+        const metrics = { version: "2.3.4" };
+        const mark = key => {
+          if (metrics[key] === undefined) {
+            metrics[key] = Math.round(performance.now());
+            performance.mark("moti-" + key);
+          }
+        };
+        mark("shellParsedMs");
+        try {
+          new PerformanceObserver(list => {
+            for (const entry of list.getEntries()) {
+              if (entry.name === "first-contentful-paint") metrics.firstContentfulPaintMs = Math.round(entry.startTime);
+            }
+          }).observe({type:"paint", buffered:true});
+        } catch (_) {}
+        window.motiStartup = {
+          metrics, mark,
+          state: "loading",
+          set(state, message) {
+            this.state = state;
+            clearTimeout(timer);
+            panel.hidden = state !== "loading";
+            error.hidden = state !== "error";
+            card.setAttribute("aria-busy", String(state === "loading"));
+            if (state !== "ready") document.getElementById("empty-state").classList.add("hidden");
+            if (state === "error") {
+              document.getElementById("startup-error-message").textContent = message || "Unable to load products. Check your connection and retry.";
+              document.getElementById("save-status").textContent = "● Loading interrupted";
+            }
+            if (state === "loading") {
+              timer = setTimeout(() => this.set("error", "Products are taking longer than expected. Check your connection or retry."), 15000);
+            }
+            if (state === "ready") mark("productsReadyMs");
+          }
+        };
+        window.motiStartup.set("loading");
+      })();
+    </script>
+    <script type="module" src="app.js" onerror="window.motiStartup.set('error','Unable to start the application. Check your connection and retry.')"></script>
 </body>
 </html>
