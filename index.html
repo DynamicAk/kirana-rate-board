@@ -143,7 +143,8 @@
         .compact-primary small { font-size: 11px; color: #64748b; }
         .compact-chevron { color: #64748b; font-size: 20px; width: 15px; text-align: center; }
         .compact-edit { flex-shrink: 0; margin-right: 8px; min-width: 42px; min-height: 44px; border-radius: 8px; background: #fef3c7; color: #92400e; font-size: 20px; }
-        .compact-rates { display: flex; gap: 5px; padding: 8px; border-top: 1px solid #e2e8f0; flex-wrap: wrap; }
+        .compact-rates { display: none; gap: 5px; padding: 8px; border-top: 1px solid #e2e8f0; flex-wrap: wrap; }
+        .item-row.rates-expanded .compact-rates { display: flex; }
         .rate-option { display: flex; flex: 1 1 85px; min-width: 72px; flex-direction: column; text-align: center; gap: 2px; padding: 6px; background: #f8fafc; border-radius: 8px; font-size: 12px; }
         .rate-option strong { color: #047857; font-size: 16px; }
         .compact-actions { display: flex; gap: 6px; padding: 6px 10px; border-top: 1px solid #e2e8f0; }
@@ -152,11 +153,9 @@
         .rate-edit-row { display: flex; align-items: center; gap: 7px; margin: 8px 0; }
         .rate-edit-row input { min-width: 0; flex: 1; width: 40%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 9px; }
         .rate-edit-row button { min-width: 40px; min-height: 40px; color: #be123c; }
-        .print-rates { display: none; }
         @media print {
           #rate-table tr.item-row { break-inside: avoid; }
-          .compact-rates { display: none; }
-          .print-rates { display: flex; flex-wrap: wrap; gap: 6px; }
+          .item-row .compact-rates, .item-row.rates-expanded .compact-rates { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; border: 0; }
           .compact-summary { min-height: 0; }
           .compact-chevron { display: none; }
         }

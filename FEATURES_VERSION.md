@@ -1,5 +1,11 @@
 # Moti Store — Feature Versions
 
+## v2.3.2 — Search and rendering performance (2026-11-29)
+- **Changed:** Clear input before list restoration; reuse product DOM rows and category chips; expand/collapse only the selected row; cache search indexes per immutable catalog item for typed and voice search.
+- **Removed:** Repeated full-table HTML generation on search/filter, view-mode category dropdown generation and duplicate expanded/print rate markup. No user-facing features removed.
+- **Tech:** Vanilla JavaScript, WeakMap, DOM reconciliation, requestAnimationFrame, CSS print rules and refreshed service worker cache. No new dependencies or database changes.
+- **Verification:** Syntax checks passed (app, search, service worker); 78 ranking comparisons passed; voice choice and index invalidation passed; DOM-double tests passed for row identity, clear scheduling, category order, expansion, editing, empty results and data refresh; print CSS checked statically. No live browser/Firebase or mobile timing benchmark.
+
 ## v2.3.1 — Moti Store branding (2026-11-29)
 - **Changed:** App, login, print heading and installed app name to Moti Store; search clear (✕) icon is red; microphone moved to the left, replacing the magnifying glass.
 - **Removed:** Previous user-facing Rate Board branding; no functional features removed.
