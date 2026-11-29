@@ -1,5 +1,10 @@
 # Moti Store — Feature Versions
 
+## v2.4.1 — Remove duplicate single-rate display (2026-11-29)
+- **Changed:** Eligible single-rate cards expand directly to the weight/price calculator; the summary retains the original rate. Multi-rate cards retain all rate tabs.
+- **Removed:** Redundant single-rate tab, including in print. No stored prices or calculation features removed.
+- **Tech:** Vanilla JavaScript, versioned PWA cache. No database changes.
+
 ## v2.4.0 — Weight and price calculator (2026-11-29)
 - **Added:** Two-way calculator below existing rate tabs for eligible weight-based products, including single-rate cards; instant integer rounding and reset on collapse.
 - **Changed:** Use 1 kg rate first, otherwise highest weight; ties use highest price. Exclude explicit package labels, non-weight and ambiguous units.
