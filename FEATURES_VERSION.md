@@ -1,5 +1,10 @@
 # Kirana Rate Board — Feature Versions
 
+## v2.3 — Single-name product editor (2026-11-29)
+- **Changed:** One English/Hinglish name field; existing Hindi aliases and multi-rate editing retained. New items start without a Hindi alias.
+- **Removed:** Hindi name input and automatic Hindi suggestions.
+- **Tech:** HTML, Vanilla JS, Firestore, multilingual smart search and refreshed PWA cache.
+
 ## v2.2 — Multilingual ranked search (2026-11-26)
 - **Added:** Catalog-ranked exact, synonym, phonetic/transliterated and typo matches; multiple speech alternatives; automatic alternate recognition language on retry.
 - **Changed:** All query words must match; highest relevance first; original sequence retained for empty search.

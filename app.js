@@ -9,7 +9,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 import { firebaseConfig } from "./firebase-config.js";
-import { rankItems, chooseTranscript, suggestHindi } from "./smart-search.js";
+import { rankItems, chooseTranscript } from "./smart-search.js";
 import { extractKeywords } from "./voice.js";
 
 const MODE_KEY = "kirana_store_ui_mode_v5";
@@ -297,7 +297,6 @@ function renderTable() {
 window.toggleRates = id => { if(expandedItems.has(id)) expandedItems.delete(id); else expandedItems.add(id); renderTable(); };
 let editingPriceId = null;
 let draftRates = [];
-let hindiTouched = false;
 function addRateField(quantity="", price="") {
   const wrap=document.createElement("div");
   wrap.className="rate-edit-row";
@@ -314,19 +313,14 @@ window.addRateField = () => addRateField();
 window.openPriceModal = id => {
   if(!isEditor||currentMode!=="edit")return;
   const item=items.find(i=>i.id===id);if(!item)return;
-  editingPriceId=id;hindiTouched=false;
+  editingPriceId=id;
   const names=namesOf(item);
   document.getElementById("product-english").value=names.en;
-  document.getElementById("product-hindi").value=names.hi || suggestHindi(names.en);
   document.getElementById("rate-fields").replaceChildren();
   ratesOf(item).forEach(r=>addRateField(r.quantity,String(r.price)));
   const modal=document.getElementById("price-modal");modal.classList.remove("hidden");modal.classList.add("flex");
   document.getElementById("product-english").focus();
 };
-window.autoHindiName = () => {
-  if(!hindiTouched)document.getElementById("product-hindi").value=suggestHindi(document.getElementById("product-english").value);
-};
-window.markHindiEdited = () => { hindiTouched=true; };
 window.closePriceModal = () => {
   editingPriceId=null;
   const modal=document.getElementById("price-modal");modal.classList.add("hidden");modal.classList.remove("flex");
@@ -334,7 +328,8 @@ window.closePriceModal = () => {
 document.getElementById("price-form").addEventListener("submit", e => {
   e.preventDefault();if(!editingPriceId||!isEditor)return;
   const en=document.getElementById("product-english").value.trim();
-  const hi=document.getElementById("product-hindi").value.trim();
+  const item=items.find(i=>i.id===editingPriceId);if(!item)return;
+  const hi=namesOf(item).hi;
   const variants=[...document.querySelectorAll(".rate-edit-row")].map(row=>({
     quantity:row.children[0].value.trim(),price:Number(row.children[1].value)
   }));
@@ -377,8 +372,8 @@ window.updateCategory = (id, newCat) => {
 function newItemData(category, seq) {
   return {
     seq, category,
-    itemName: "नया आइटम (New Item)",
-    nameEn: "New Item", nameHi: "नया आइटम",
+    itemName: "New Item",
+    nameEn: "New Item", nameHi: "",
     price: "₹0",
     amountOfItem: "1 packet / piece",
     variants: [{ quantity: "1 packet / piece", price: 0 }],

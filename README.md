@@ -12,14 +12,14 @@ I developed Kirana Rate Board as a mobile-first Progressive Web App (PWA) for ma
 
 I designed the interface to be compact and easy to use on a phone, with offline access to previously cached data and separate viewer and editor permissions.
 
-**Current version:** v2.2 — [Feature version history](FEATURES_VERSION.md)
+**Current version:** v2.3 — [Feature version history](FEATURES_VERSION.md)
 
 ## Key features
 
 - **Multiple rates:** I can store different quantities and whole-rupee prices under one product.
 - **Compact mobile UI:** I use a sticky icon-and-search header, smaller category chips, and a bottom item counter. The first saved rate is displayed by default, with expandable options for products having multiple rates. The store icon opens print, sign-out and authorized editing actions.
 - **Smart search:** I rank actual catalog products using exact names, curated synonyms, Hindi transliteration and typo-tolerant Damerau-Levenshtein matching. Hindi, English and Hinglish queries use one search box.
-- **Hindi suggestions:** A local grocery dictionary suggests Hindi names, which can be edited manually.
+- **Simple product editing:** I edit a single English/Hinglish name and rates; existing Hindi aliases remain available for search.
 - **Real-time synchronization:** Firestore keeps the rate list synchronized across devices.
 - **Offline access:** A service worker and Firestore local caching support previously loaded data without internet.
 - **Authentication:** Viewers can read rates, while editors can manage products and prices.
@@ -34,7 +34,6 @@ I designed the interface to be compact and easy to use on a phone, with offline 
 | Database | Firebase Cloud Firestore |
 | Authentication | Firebase Authentication and custom role claims |
 | Smart search | Damerau-Levenshtein, transliteration and ranked synonym matching |
-| Hindi suggestions | Offline grocery-name dictionary |
 | Voice search | Web Speech API |
 | Offline support | Service Worker, PWA, Firestore persistent cache |
 | Administration | Python, Firebase Admin SDK |
@@ -47,7 +46,7 @@ I designed the interface to be compact and easy to use on a phone, with offline 
 kirana-rate-board/
 ├── index.html              User interface and responsive layout
 ├── app.js                  Authentication, database, editing and export
-├── smart-search.js         Fuzzy search and Hindi name suggestions
+├── smart-search.js         Multilingual fuzzy search
 ├── voice.js                Voice search keyword extraction
 ├── firebase-config.js      Firebase web app configuration
 ├── data/
