@@ -1,6 +1,6 @@
 {
-  "name": "Kirana Rate Board",
-  "short_name": "RateBoard",
+  "name": "Moti Store",
+  "short_name": "Moti Store",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
