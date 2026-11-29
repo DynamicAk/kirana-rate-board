@@ -1,4 +1,4 @@
-# Moti Store
+# General Store Rate Board
 
 ## Problem I wanted to solve
 
