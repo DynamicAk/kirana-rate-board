@@ -1,5 +1,13 @@
 # Moti Store — Feature Versions
 
+## v2.4.0 — Weight and price calculator (2026-11-29)
+- **Added:** Two-way calculator below existing rate tabs for eligible weight-based products, including single-rate cards; instant integer rounding and reset on collapse.
+- **Changed:** Use 1 kg rate first, otherwise highest weight; ties use highest price. Exclude explicit package labels, non-weight and ambiguous units.
+- **Removed:** No existing features or prices.
+- **Tech:** Vanilla JavaScript, CSS, versioned PWA cache. No database writes or new dependencies.
+- **Verification:** 15 calculation and unit-selection tests passed against committed JavaScript.
+- **Limitations:** Product classification uses existing names and quantity labels; unlabeled packaged items cannot be reliably distinguished. Live catalog and device testing not performed.
+
 ## v2.3.4 — Immediate startup shell and skeleton loading (2026-11-29)
 - **Added:** Six lightweight product skeletons, category placeholders, subtle reduced-motion-aware shimmer, loading timeout/retry, and local startup timing marks (FCP, shell, module, role and products).
 - **Changed:** Inline critical shell CSS; asynchronous Tailwind and Google Fonts stylesheets; skeletons disappear on available cached/server data, sign-out or error; service-worker update check starts without waiting for window load.
