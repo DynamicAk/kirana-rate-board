@@ -1,5 +1,5 @@
 // Versioned application shell; product data remains in Firestore.
-const CACHE = "rateboard-v2.3.3";
+const CACHE = "rateboard-v2.3.4";
 const CDN_CACHE = "rateboard-static-cdn-v1";
 const APP_FILES = [
   "./", "./index.html", "./tailwind.css", "./app.js", "./firebase-config.js",
