@@ -1,5 +1,12 @@
 # Moti Store — Feature Versions
 
+## v2.5.0 — On-demand help and tutorials (2026-11-29)
+- **Added:** Help & Tutorial menu, viewer guided tour, editor-only guided practice for editing rates, adding items and deleting demo items. Next, Previous, Skip, Finish and restart controls.
+- **Changed:** Lazy-loaded tutorial module, versioned offline app shell; role changes close the tutorial.
+- **Removed:** Nothing. No automatic onboarding, Firebase writes, or new dependencies.
+- **Tech:** Vanilla JavaScript modules, native dialog, CSS and service worker.
+- **Verification:** Static integration checks; live Firebase and device/browser testing not performed.
+
 ## v2.4.1 — Remove duplicate single-rate display (2026-11-29)
 - **Changed:** Eligible single-rate cards expand directly to the weight/price calculator; the summary retains the original rate. Multi-rate cards retain all rate tabs.
 - **Removed:** Redundant single-rate tab, including in print. No stored prices or calculation features removed.

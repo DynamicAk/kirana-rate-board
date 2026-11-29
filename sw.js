@@ -1,10 +1,11 @@
 // Versioned application shell; product data remains in Firestore.
-const CACHE = "rateboard-v2.4.1";
+const CACHE = "rateboard-v2.5.0";
 const CDN_CACHE = "rateboard-static-cdn-v1";
 const APP_FILES = [
   "./", "./index.html", "./tailwind.css", "./app.js", "./firebase-config.js",
   "./data/synonyms.js", "./voice.js", "./smart-search.js", "./manifest.webmanifest",
-  "./icons/icon-192.png", "./icons/icon-512.png"
+  "./icons/icon-192.png", "./icons/icon-512.png",
+  "./tutorial.js", "./tutorial-steps.js", "./tutorial.css"
 ];
 const scope = self.registration.scope;
 const shell = new Set(APP_FILES.map(path => new URL(path, scope).href));

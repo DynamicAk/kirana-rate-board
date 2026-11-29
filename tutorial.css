@@ -1,0 +1,16 @@
+.moti-tutorial{position:fixed;inset:auto 0 max(12px,env(safe-area-inset-bottom));margin:0 auto;width:min(calc(100% - 24px),440px);max-height:70dvh;overflow:auto;border:1px solid #d6d3d1;border-radius:18px;background:#fff;color:#292524;padding:18px;box-shadow:0 10px 40px #0004;font:inherit;z-index:1000;box-sizing:border-box}
+.moti-tutorial::backdrop{background:rgba(28,25,23,.32)}
+.moti-tutorial h2{font-size:1.15rem;font-weight:700;margin:0 0 8px}
+.moti-tutorial p{font-size:.9rem;margin:8px 0;line-height:1.45}
+.moti-tutorial .mt-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;justify-content:flex-end}
+.moti-tutorial button{border:1px solid #d6d3d1;background:#fff;border-radius:9px;padding:9px 12px;font:inherit;cursor:pointer;color:#292524}
+.moti-tutorial button[data-primary]{background:#166534;color:white;border-color:#166534}
+.moti-tutorial button:disabled{opacity:.45;cursor:default}
+.moti-tutorial label{display:block;font-size:.85rem;margin:8px 0}
+.moti-tutorial input{display:block;width:100%;box-sizing:border-box;padding:8px;border:1px solid #a8a29e;border-radius:8px;color:#292524;background:white}
+.moti-tutorial .mt-demo{background:#f5f5f4;border-radius:10px;padding:10px;margin-top:10px}
+.moti-tutorial .mt-status{font-size:.8rem;color:#166534;min-height:1em}
+.moti-tutorial .mt-meta{font-size:.75rem;color:#57534e}
+.moti-tutorial :focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+.moti-tutorial-highlight{outline:3px solid #f59e0b!important;outline-offset:2px!important}
+@media print{.moti-tutorial{display:none!important}.moti-tutorial-highlight{outline:none!important}}
