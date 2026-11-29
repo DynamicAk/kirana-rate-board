@@ -191,16 +191,31 @@ function namesOf(item) {
   return { en: item.nameEn || (match ? match[2] : item.itemName || ""), hi: item.nameHi || (match ? match[1] : "") };
 }
 const expandedItems = new Set();
+// Snapshot objects are replaced by Firestore; never reuse indexes for changed data.
+const searchIndexes = new WeakMap();
+const rowCache = new Map();
+let cachedCatalog = null;
+let cachedMode = null;
+let clearRenderFrame = null;
 // ---------- Rendering ----------
 function renderCategoryPills() {
   const chips = document.getElementById("category-chips");
   if (chips) {
     const options = [["all", "All items"], ...CATEGORIES.map(cat => [cat, (CATEGORY_ICONS[cat] || "📦") + " " + cat])];
+    if (chips.children.length === options.length &&
+        options.every(([value, label], i) => chips.children[i].textContent === label &&
+          chips.children[i].dataset.category === value)) {
+      for (const btn of chips.children) {
+        btn.setAttribute("aria-pressed", String(activeCategoryFilter === btn.dataset.category));
+      }
+      return;
+    }
     chips.replaceChildren(...options.map(([value, label]) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "category-chip";
       btn.textContent = label;
+      btn.dataset.category = value;
       btn.setAttribute("aria-pressed", String(activeCategoryFilter === value));
       btn.onclick = () => window.setCategoryFilter(value);
       return btn;
@@ -236,40 +251,22 @@ document.addEventListener("keydown", e => {
   }
 });
 
-function renderTable() {
-  const tbody = document.getElementById("table-body");
-  const emptyState = document.getElementById("empty-state");
-  if (!tbody) return;
-
-  const isEdit = currentMode === "edit";
-  const q = searchQuery.trim().toLowerCase();
-
-  const eligible = items.filter(entry => activeCategoryFilter === "all" || entry.category === activeCategoryFilter);
-  const filtered = rankItems(eligible, q, ratesOf).map(result => result.item);
-
-  document.getElementById("visible-count").textContent = filtered.length;
-  document.getElementById("total-count").textContent = items.length;
-
-  if (filtered.length === 0) {
-    tbody.innerHTML = "";
-    emptyState.classList.toggle("hidden", items.length === 0 && !currentUser);
-    return;
-  }
-  emptyState.classList.add("hidden");
-
-  tbody.innerHTML = filtered.map(entry => {
+function createProductRow(entry, isEdit) {
     const id = escapeHTML(entry.id);
     const rates = ratesOf(entry);
     const first = rates[0] || { quantity: "—", price: 0 };
     const names = namesOf(entry);
     const many = rates.length > 1;
     const open = many && expandedItems.has(entry.id);
-    const categoryOptions = CATEGORIES.map(cat =>
+    const categoryOptions = isEdit ? CATEGORIES.map(cat =>
       `<option value="${escapeHTML(cat)}"${entry.category === cat ? " selected" : ""}>${CATEGORY_ICONS[cat] || "📦"} ${escapeHTML(cat)}</option>`
-    ).join("");
+    ).join("") : "";
     const allRates = rates.map(r => `<div class="rate-option"><span>${escapeHTML(r.quantity)}</span><strong>₹${r.price}</strong></div>`).join("");
-    return `
-      <tr class="item-row" data-id="${id}">
+    const row = document.createElement("tr");
+    row.className = "item-row";
+    row.dataset.id = entry.id;
+    row.classList.toggle("rates-expanded", open);
+    row.innerHTML = `
         <td class="col-item" colspan="${isEdit ? 5 : 3}">
           <div class="compact-item">
             <div class="compact-main">
@@ -280,21 +277,84 @@ function renderTable() {
               </button>
               ${isEdit ? `<button type="button" class="compact-edit no-print" onclick="openPriceModal('${id}')" aria-label="Edit ${escapeHTML(names.en || names.hi)}">✎</button>` : ""}
             </div>
-            ${open ? `<div class="compact-rates">${allRates}</div>` : ""}
+            <div class="compact-rates">${allRates}</div>
             ${isEdit ? `<div class="compact-actions no-print">
               <select aria-label="Category" onchange="updateCategory('${id}',this.value)">${categoryOptions}</select>
               <button onclick="insertRowAfter('${id}')">+ Below</button>
               <button onclick="deleteRow('${id}')">Delete</button>
             </div>` : ""}
-            <div class="print-rates">${allRates}</div>
           </div>
-        </td>
-      </tr>`;
-  }).join("");
+        </td>`;
+    return row;
+}
+
+function renderTable() {
+  if (clearRenderFrame !== null) {
+    cancelAnimationFrame(clearRenderFrame);
+    clearRenderFrame = null;
+  }
+  const tbody = document.getElementById("table-body");
+  const emptyState = document.getElementById("empty-state");
+  if (!tbody) return;
+
+  const isEdit = currentMode === "edit";
+  const q = searchQuery.trim().toLowerCase();
+
+  // Drop detached rows on data or mode changes, including sign-out.
+  if (cachedCatalog !== items || cachedMode !== currentMode) {
+    rowCache.clear();
+    cachedCatalog = items;
+    cachedMode = currentMode;
+  }
+  const eligible = activeCategoryFilter === "all" ? items :
+    items.filter(entry => entry.category === activeCategoryFilter);
+  const filtered = q ? rankItems(eligible, q, ratesOf, searchIndexes).map(result => result.item) : eligible;
+
+  document.getElementById("visible-count").textContent = filtered.length;
+  document.getElementById("total-count").textContent = items.length;
+  emptyState.classList.toggle("hidden", filtered.length > 0 || (items.length === 0 && !currentUser));
+
+  // Keep existing DOM nodes and their state; detach only excluded rows.
+  const desired = filtered.map(entry => {
+    let row = rowCache.get(entry.id);
+    if (!row) {
+      row = createProductRow(entry, isEdit);
+      rowCache.set(entry.id, row);
+    }
+    return row;
+  });
+  const wanted = new Set(desired);
+  for (const child of Array.from(tbody.children)) {
+    if (!wanted.has(child)) child.remove();
+  }
+  // Reconcile relevance/notebook order without reparsing HTML.
+  let cursor = tbody.firstElementChild;
+  for (let i = 0; i < desired.length; i++) {
+    const row = desired[i];
+    if (row === cursor) {
+      cursor = cursor.nextElementSibling;
+    } else if (cursor) {
+      tbody.insertBefore(row, cursor);
+    } else {
+      const fragment = document.createDocumentFragment();
+      for (; i < desired.length; i++) fragment.append(desired[i]);
+      tbody.append(fragment);
+      break;
+    }
+  }
 }
 
 // ---------- Compact cards and multi-rate editor ----------
-window.toggleRates = id => { if(expandedItems.has(id)) expandedItems.delete(id); else expandedItems.add(id); renderTable(); };
+window.toggleRates = id => {
+  const row = rowCache.get(id);
+  const summary = row && row.querySelector(".compact-summary");
+  if (!summary || summary.disabled) return;
+  const open = !expandedItems.has(id);
+  if (open) expandedItems.add(id); else expandedItems.delete(id);
+  row.classList.toggle("rates-expanded", open);
+  summary.setAttribute("aria-expanded", String(open));
+  summary.querySelector(".compact-chevron").textContent = open ? "⌃" : "⌄";
+};
 let editingPriceId = null;
 let draftRates = [];
 function addRateField(quantity="", price="") {
@@ -431,8 +491,19 @@ window.clearSearch = () => {
   searchQuery = "";
   document.getElementById("search-input").value = "";
   document.getElementById("clear-search").classList.add("hidden");
-  renderTable();
+  // Give the cleared input a paint opportunity before restoring cached rows.
+  // A new search/category change cancels this scheduled render.
+  if (clearRenderFrame !== null) cancelAnimationFrame(clearRenderFrame);
+  clearRenderFrame = requestAnimationFrame(() => {
+    clearRenderFrame = requestAnimationFrame(() => {
+      clearRenderFrame = null;
+      renderTable();
+    });
+  });
 };
+window.addEventListener("beforeprint", () => {
+  if (clearRenderFrame !== null) renderTable();
+});
 
 window.setCategoryFilter = (cat) => { activeCategoryFilter = cat; renderCategoryPills(); renderTable(); };
 
@@ -474,12 +545,12 @@ window.startVoice = () => {
   session.onresult = e => {
     const result = e.results[e.resultIndex];
     const alternatives = Array.from(result, a => ({ transcript: a.transcript, confidence: a.confidence }));
-    const best = chooseTranscript(alternatives, items, ratesOf, extractKeywords);
+    const best = chooseTranscript(alternatives, items, ratesOf, extractKeywords, searchIndexes);
     if (!best) { nextVoiceLang = otherLang(lang); showToast("Tap mic and repeat once", "!"); return; }
     if (best.score >= 60) {
       preferredVoiceLang = lang;
       nextVoiceLang = preferredVoiceLang;
-      if (activeCategoryFilter !== "all" && !rankItems(items.filter(i => i.category === activeCategoryFilter), best.query, ratesOf).some(r => r.score >= 60)) window.setCategoryFilter("all");
+      if (activeCategoryFilter !== "all" && !rankItems(items.filter(i => i.category === activeCategoryFilter), best.query, ratesOf, searchIndexes).some(r => r.score >= 60)) window.setCategoryFilter("all");
     } else {
       nextVoiceLang = otherLang(lang);
       showToast("No clear product match. Tap mic to retry automatically", "!");

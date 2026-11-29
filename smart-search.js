@@ -456,6 +456,17 @@ function buildIndex(item,rates=[]){
 
 function scoreIndex(index,query){const q=normalize(query);if(!q)return 1;if(index.names.includes(q))return 140;if(index.names.some(n=>containsPhrase(n,q)))return 130;if(index.aliases.includes(q))return 116;const words=q.split(" "),scores=words.map(w=>{let best=0;for(const t of index.direct)best=Math.max(best,tokenScore(w,t));for(const t of index.aliasTokens){const s=tokenScore(w,t);if(s)best=Math.max(best,s-12);}if(words.length===1||/^\d/.test(w))for(const t of [...index.meta,...index.rateTerms])if(w===t)best=Math.max(best,40);return best;});return scores.some(s=>!s)?0:scores.reduce((a,b)=>a+b,0)/scores.length;}
 
-export function rankItems(items,query,ratesFor=()=>[]){const q=normalize(query);if(!q)return items.map(item=>({item,score:1}));return items.map((item,i)=>({item,i,score:scoreIndex(buildIndex(item,ratesFor(item)),q)})).filter(r=>r.score>0).sort((a,b)=>b.score-a.score||a.i-b.i);}
+// Optional cache belongs to callers using immutable catalog snapshots.
+function cachedIndex(item, ratesFor, cache) {
+  if (!cache) return buildIndex(item, ratesFor(item));
+  let index = cache.get(item);
+  if (!index) {
+    index = buildIndex(item, ratesFor(item));
+    cache.set(item, index);
+  }
+  return index;
+}
 
-export function chooseTranscript(alternatives,items,ratesFor=()=>[],clean=x=>x){let best=null;for(const a of alternatives){const query=clean(a.transcript);if(!normalize(query))continue;const results=rankItems(items,query,ratesFor),score=results.length?results[0].score:0,quality=score+Math.min(1,Math.max(0,Number(a.confidence)||0))*3;if(!best||quality>best.quality)best={query,score,quality};}return best;}
+export function rankItems(items,query,ratesFor=()=>[],cache){const q=normalize(query);if(!q)return items.map(item=>({item,score:1}));return items.map((item,i)=>({item,i,score:scoreIndex(cachedIndex(item,ratesFor,cache),q)})).filter(r=>r.score>0).sort((a,b)=>b.score-a.score||a.i-b.i);}
+
+export function chooseTranscript(alternatives,items,ratesFor=()=>[],clean=x=>x,cache){let best=null;for(const a of alternatives){const query=clean(a.transcript);if(!normalize(query))continue;const results=rankItems(items,query,ratesFor,cache),score=results.length?results[0].score:0,quality=score+Math.min(1,Math.max(0,Number(a.confidence)||0))*3;if(!best||quality>best.quality)best={query,score,quality};}return best;}
