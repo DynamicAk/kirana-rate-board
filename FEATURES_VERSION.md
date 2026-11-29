@@ -1,5 +1,12 @@
 # Moti Store — Feature Versions
 
+## v2.3.3 — Faster installed app startup (2026-11-29)
+- **Changed:** Versioned cache-first app shell, cached pinned Firebase SDK modules, build-time Tailwind CSS and parallel module preload; email/password-only Auth initialization; cached Firestore snapshots with background sync and metadata-only status updates.
+- **Removed:** Runtime Tailwind compiler, network-first shell requests and metadata-only table redraws. No user-facing feature removed.
+- **Security:** Existing Firestore rules unchanged; require viewer/editor role before cached reads; clear rows on sign-out/access denial and guard stale callbacks.
+- **Tech:** Vanilla JS, Cache Storage, Tailwind CSS 3.4.17, Netlify, Firebase Auth/Firestore IndexedDB. No paid services.
+- **Verification:** JavaScript syntax and seven mocked service-worker routing/cache checks passed; role and metadata guards checked statically. Real-device startup, authenticated Firebase and visual/print checks remain unverified.
+
 ## v2.3.2 — Search and rendering performance (2026-11-29)
 - **Changed:** Clear input before list restoration; reuse product DOM rows and category chips; expand/collapse only the selected row; cache search indexes per immutable catalog item for typed and voice search.
 - **Removed:** Repeated full-table HTML generation on search/filter, view-mode category dropdown generation and duplicate expanded/print rate markup. No user-facing features removed.

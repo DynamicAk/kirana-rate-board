@@ -1,6 +1,10 @@
-# Static site: no build step. Netlify serves the project root.
+# Compile Tailwind before publishing the static application.
 [build]
+  command = "npx --yes tailwindcss@3.4.17 -i ./styles/tailwind.input.css -o ./tailwind.css --content './index.html,./app.js' --minify"
   publish = "."
+
+[build.environment]
+  NODE_VERSION = "22"
 
 # Never cache the service worker, so new versions reach phones quickly.
 [[headers]]
