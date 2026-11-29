@@ -111,6 +111,8 @@ async function readRole(user, forceRefresh) {
 
 function clearCatalog() {
   memberRole = "";
+  window.closeHelpTutorial?.();
+  document.getElementById("help-tutorial-btn").hidden = true;
   isEditor = false;
   if (unsubscribeItems) { unsubscribeItems(); unsubscribeItems = null; }
   items = [];
@@ -133,6 +135,8 @@ function enterApp(role) {
   }
   const previousRole = memberRole;
   memberRole = role;
+  if (previousRole !== role) window.closeHelpTutorial?.();
+  document.getElementById("help-tutorial-btn").hidden = false;
   isEditor = role === "editor";
   // One listener delivers cached products and then server updates.
   if (!unsubscribeItems) {
@@ -670,3 +674,18 @@ if ("serviceWorker" in navigator) {
   // Check updates independent of fonts and other load events.
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
+// Tutorial code is requested only from the Help menu.
+let tutorialRequest = 0;
+let tutorialClose = null;
+window.closeHelpTutorial = () => { tutorialRequest++; tutorialClose?.(); tutorialClose = null; };
+window.openHelpTutorial = async () => {
+  if (!memberRole) return;
+  const role = memberRole, generation = authGeneration, request = ++tutorialRequest;
+  try {
+    const module = await import("./tutorial.js");
+    if (request !== tutorialRequest || generation !== authGeneration || role !== memberRole) return;
+    tutorialClose?.();
+    tutorialClose = module.openTutorial(role);
+    window.closeShopMenu();
+  } catch (error) { if (request === tutorialRequest) showToast("Unable to load tutorial. Try again.", "!"); }
+};

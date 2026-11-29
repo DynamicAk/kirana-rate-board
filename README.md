@@ -12,9 +12,11 @@ I developed Moti Store as a mobile-first Progressive Web App (PWA) for managing 
 
 I designed the interface to be compact and easy to use on a phone, with offline access to previously cached data and separate viewer and editor permissions.
 
-**Current version:** v2.4.1 — [Feature version history](FEATURES_VERSION.md)
+**Current version:** v2.5.0 — [Feature version history](FEATURES_VERSION.md)
 
 ## Key features
+
+- **Help & Tutorial:** I can open a guided tour from the store icon menu whenever I need it. Editors have a separate hands-on tutorial with disposable sample data; no real products are changed. Tutorials never open automatically.
 
 - **Weight and price calculator:** I can enter grams or rupees in eligible expanded cards. The calculator uses the 1 kg rate first, otherwise the largest valid loose weight rate, without changing saved prices.
 - **Multiple rates:** I can store different quantities and whole-rupee prices under one product.
@@ -48,6 +50,9 @@ kirana-rate-board/
 ├── index.html              User interface and responsive layout
 ├── app.js                  Authentication, database, editing and export
 ├── smart-search.js         Multilingual fuzzy search
+├── tutorial.js             On-demand tour and isolated practice
+├── tutorial-steps.js       Role-specific tutorial instructions
+├── tutorial.css            Tutorial appearance and spotlight
 ├── voice.js                Voice search keyword extraction
 ├── firebase-config.js      Firebase web app configuration
 ├── data/
