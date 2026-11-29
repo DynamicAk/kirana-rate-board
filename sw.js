@@ -1,59 +1,66 @@
-// Service worker: caches the app files so the board opens offline.
-// Prices themselves are cached by Firestore, not here.
-const CACHE = "rateboard-v2.3.2";
+// Versioned application shell; product data remains in Firestore.
+const CACHE = "rateboard-v2.3.3";
+const CDN_CACHE = "rateboard-static-cdn-v1";
 const APP_FILES = [
-  "./", "./index.html", "./app.js", "./firebase-config.js", "./data/synonyms.js", "./voice.js",
-  "./smart-search.js", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png"
+  "./", "./index.html", "./tailwind.css", "./app.js", "./firebase-config.js",
+  "./data/synonyms.js", "./voice.js", "./smart-search.js", "./manifest.webmanifest",
+  "./icons/icon-192.png", "./icons/icon-512.png"
 ];
-// Third-party files the page needs (Tailwind, fonts, Firebase SDK). Cached after first load.
-const CDN_HOSTS = ["cdn.tailwindcss.com", "fonts.googleapis.com", "fonts.gstatic.com", "www.gstatic.com"];
+const scope = self.registration.scope;
+const shell = new Set(APP_FILES.map(path => new URL(path, scope).href));
+const home = new URL("./index.html", scope).href;
+const isFirebaseModule = url => url.origin === "https://www.gstatic.com" &&
+  url.pathname.startsWith("/firebasejs/10.12.2/");
+const isFont = url => ["fonts.googleapis.com", "fonts.gstatic.com"].includes(url.hostname);
 
-self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(APP_FILES)));
-  self.skipWaiting();
+self.addEventListener("install", event => {
+  event.waitUntil(caches.open(CACHE).then(cache =>
+    cache.addAll(APP_FILES.map(path => new Request(new URL(path, scope), {cache:"reload"})))));
+  // Existing tabs keep their version until closed.
 });
-
-self.addEventListener("activate", (e) => {
-  e.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+self.addEventListener("activate", event => {
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys
+    .filter(key => /^rateboard-v/.test(key) && key !== CACHE)
+    .map(key => caches.delete(key)))).then(() => self.clients.claim()));
 });
-
-self.addEventListener("fetch", (e) => {
-  const req = e.request;
-  if (req.method !== "GET") return;
-  const url = new URL(req.url);
-
-  // Our own files: try the network first (so updates show up), fall back to cache offline.
-  if (url.origin === self.location.origin) {
-    e.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy));
-          return res;
-        })
-        .catch(() => caches.match(req).then((r) => r || caches.match("./index.html")))
-    );
+async function cacheFirst(request, cacheName, key = request) {
+  const cache = await caches.open(cacheName);
+  const cached = await cache.match(key);
+  if (cached) return cached;
+  const response = await fetch(request);
+  if (response.ok) {
+    try { await cache.put(key, response.clone()); } catch (_) {}
+  }
+  return response;
+}
+self.addEventListener("fetch", event => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (request.mode === "navigate" && url.origin === self.location.origin &&
+      (url.pathname === new URL(scope).pathname || url.pathname === new URL(home).pathname)) {
+    event.respondWith(cacheFirst(request, CACHE, home));
     return;
   }
-
-  // CDN files: serve the cached copy at once, refresh it in the background.
-  if (CDN_HOSTS.includes(url.hostname)) {
-    e.respondWith(
-      caches.match(req).then((cached) => {
-        const fresh = fetch(req)
-          .then((res) => {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(req, copy));
-            return res;
-          })
-          .catch(() => cached);
-        return cached || fresh;
-      })
-    );
+  if (shell.has(url.href)) {
+    event.respondWith(cacheFirst(request, CACHE));
+    return;
   }
-  // Everything else (Firestore, login) goes straight to the network.
+  if (isFirebaseModule(url)) {
+    event.respondWith(cacheFirst(request, CDN_CACHE));
+    return;
+  }
+  // Preserve font stale-while-revalidate; no auth/API responses cached.
+  if (isFont(url)) {
+    const refresh = caches.open(CDN_CACHE).then(async cache => {
+      const response = await fetch(request);
+      if (response.ok || response.type === "opaque") {
+        try { await cache.put(request, response.clone()); } catch (_) {}
+      }
+      return response;
+    });
+    event.waitUntil(refresh.catch(() => {}));
+    event.respondWith(caches.open(CDN_CACHE).then(async cache =>
+      await cache.match(request) || refresh));
+  }
 });

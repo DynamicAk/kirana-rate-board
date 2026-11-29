@@ -1,7 +1,8 @@
 // Kirana Rate Board: same UI as before, data now lives in Firestore.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
-  getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut
+  initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence,
+  onAuthStateChanged, signInWithEmailAndPassword, signOut
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
@@ -28,7 +29,10 @@ const CATEGORY_ICONS = {
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
+// Email/password only: retain the default persistence order without redirect setup.
+const auth = initializeAuth(app, {
+  persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence]
+});
 const db = initializeFirestore(app, {
   localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
 });
@@ -45,6 +49,8 @@ let unsubscribeItems = null;
 let toastTimeout = null;
 let renderPending = false;
 let pendingDeleteId = null;
+let authGeneration = 0;
+let memberRole = "";
 
 // ---------- Helpers ----------
 function escapeHTML(str) {
@@ -87,54 +93,69 @@ const loginScreen = document.getElementById("login-screen");
 function showLogin() { loginScreen.classList.remove("hidden"); loginScreen.classList.add("flex"); }
 function hideLogin() { loginScreen.classList.add("hidden"); loginScreen.classList.remove("flex"); }
 
-// Reads the user's role. Returns null if it could not be checked (offline or slow).
+// Only authenticated members can see locally cached products.
 async function readRole(user, forceRefresh) {
+  let timer;
   try {
     const result = await Promise.race([
       user.getIdTokenResult(forceRefresh),
-      new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 8000))
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("timeout")), 8000); })
     ]);
     return result.claims.role || "";
-  } catch (err) {
-    return null;
-  }
+  } catch (err) { return null; }
+  finally { clearTimeout(timer); }
+}
+
+function clearCatalog() {
+  memberRole = "";
+  isEditor = false;
+  if (unsubscribeItems) { unsubscribeItems(); unsubscribeItems = null; }
+  items = [];
+  expandedItems.clear();
+  renderPending = false;
+  window.closePriceModal();
+  window.closeDeleteModal();
+  window.setMode("view");
+  renderCategoryPills();
+  window.closeShopMenu();
 }
 
 function enterApp(role) {
-  if (role === "") {                      // signed in, but no role given yet
-    isEditor = false;
-    setStatus("● No access. Ask the owner to give your account a role.", "text-rose-600");
-    showToast("Your account has no role yet", "!");
+  if (role !== "viewer" && role !== "editor") {
+    clearCatalog();
+    setStatus(role === null ? "● Checking access. Reconnect to verify your account." :
+      "● No access. Ask the owner to give your account a role.", "text-rose-600");
     return;
   }
-  isEditor = role === "editor";           // null (could not check) behaves like viewer
-  let savedMode = "view";
-  try { savedMode = localStorage.getItem(MODE_KEY) || "view"; } catch (e) {}
-  setMode(isEditor ? savedMode : "view");
+  const previousRole = memberRole;
+  memberRole = role;
+  isEditor = role === "editor";
+  // One listener delivers cached products and then server updates.
   if (!unsubscribeItems) startListening();
+  if (previousRole !== role) {
+    let savedMode = "view";
+    try { savedMode = localStorage.getItem(MODE_KEY) || "view"; } catch (e) {}
+    setMode(isEditor ? savedMode : "view");
+  }
 }
 
 onAuthStateChanged(auth, async (user) => {
+  const generation = ++authGeneration;
   if (!user) {
-    currentUser = null; isEditor = false;
-    if (unsubscribeItems) { unsubscribeItems(); unsubscribeItems = null; }
-    items = [];
-    window.setMode("view");
-    renderCategoryPills();
-    window.closeShopMenu();
-    showLogin();                          // only shown when really signed out
+    currentUser = null;
+    clearCatalog();
+    showLogin();
     return;
   }
+  if (currentUser && currentUser.uid !== user.uid) clearCatalog();
   currentUser = user;
-  hideLogin();                            // saved login: go straight to the list
-
-  // 1) Use the saved token first. No network wait, so the list opens at once.
+  hideLogin();
   const cachedRole = await readRole(user, false);
+  if (generation !== authGeneration || auth.currentUser?.uid !== user.uid) return;
   enterApp(cachedRole);
-
-  // 2) Quietly refresh in the background so role changes apply.
   const freshRole = await readRole(user, true);
-  if (freshRole !== null && freshRole !== cachedRole) enterApp(freshRole);
+  if (generation !== authGeneration || auth.currentUser?.uid !== user.uid) return;
+  if (freshRole !== null && (freshRole !== cachedRole || !unsubscribeItems)) enterApp(freshRole);
 });
 
 document.getElementById("login-form").addEventListener("submit", async (e) => {
@@ -160,12 +181,19 @@ window.logout = () => signOut(auth);
 function startListening() {
   if (unsubscribeItems) unsubscribeItems();
   const q = query(itemsCol, orderBy("seq"));
-  unsubscribeItems = onSnapshot(q, (snap) => {
-    items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  const generation = authGeneration;
+  let first = true;
+  unsubscribeItems = onSnapshot(q, { includeMetadataChanges: true }, (snap) => {
+    if (generation !== authGeneration || !memberRole) return;
+    const changed = first || snap.docChanges({ includeMetadataChanges: false }).length > 0;
+    first = false;
     const m = snap.metadata;
     if (m.hasPendingWrites) setStatus("● Saving… will sync when online", "text-amber-600");
     else if (m.fromCache) setStatus("● Offline copy", "text-amber-600");
     else setStatus("● Synced", "text-emerald-600");
+
+    if (!changed) return; // metadata-only transitions update status, not rows
+    items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
 
     // Don't wipe a cell someone is typing in; redraw after they finish.
     const a = document.activeElement;
@@ -173,7 +201,10 @@ function startListening() {
     renderCategoryPills();
     renderTable();
   }, (err) => {
+    if (generation !== authGeneration) return;
     console.warn(err);
+    unsubscribeItems = null;
+    if (err.code === "permission-denied" || err.code === "unauthenticated") clearCatalog();
     setStatus("● Cannot read data (check login / rules)", "text-rose-600");
   });
 }
