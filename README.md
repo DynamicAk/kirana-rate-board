@@ -12,10 +12,11 @@ I developed Moti Store as a mobile-first Progressive Web App (PWA) for managing 
 
 I designed the interface to be compact and easy to use on a phone, with offline access to previously cached data and separate viewer and editor permissions.
 
-**Current version:** v2.3.1 — [Feature version history](FEATURES_VERSION.md)
+**Current version:** v2.4.0 — [Feature version history](FEATURES_VERSION.md)
 
 ## Key features
 
+- **Weight and price calculator:** I can enter grams or rupees in eligible expanded cards. The calculator uses the 1 kg rate first, otherwise the largest valid loose weight rate, without changing saved prices.
 - **Multiple rates:** I can store different quantities and whole-rupee prices under one product.
 - **Compact mobile UI:** I use a sticky icon-and-search header, smaller category chips, and a bottom item counter. The first saved rate is displayed by default, with expandable options for products having multiple rates. The store icon opens print, sign-out and authorized editing actions.
 - **Smart search:** I rank actual catalog products using exact names, curated synonyms, Hindi transliteration and typo-tolerant Damerau-Levenshtein matching. Hindi, English and Hinglish queries use one search box.
@@ -142,6 +143,6 @@ Add the deployed Netlify domain to Firebase Authentication authorized domains. O
 
 I maintain a separate [FEATURES_VERSION.md](FEATURES_VERSION.md) file to record the features added, changed or removed and the technologies used in each update.
 
-The app uses network-first caching for its own files. When changing cached assets, I update the service worker cache version so devices can receive the new release.
+The app uses versioned cache-first caching for its own files. When changing cached assets, I update the service worker cache version so devices can receive the new release.
 
 **Backup note:** The legacy Python backup script exports only the original single-rate fields. For a complete multi-rate CSV, I use Export CSV in the app while online; this is a report, not a full Firestore restore backup.
