@@ -12,7 +12,7 @@ I developed Moti Store as a mobile-first Progressive Web App (PWA) for managing 
 
 I designed the interface to be compact and easy to use on a phone, with offline access to previously cached data and separate viewer and editor permissions.
 
-**Current version:** v2.5.1 — [Feature version history](FEATURES_VERSION.md)
+**Current version:** v2.5.2 — [Feature version history](FEATURES_VERSION.md)
 
 ## Key features
 
@@ -47,32 +47,18 @@ I designed the interface to be compact and easy to use on a phone, with offline 
 
 ```text
 kirana-rate-board/
-├── index.html              User interface and responsive layout
-├── app.js                  Authentication, database, editing and export
-├── smart-search.js         Multilingual fuzzy search
-├── tutorial.js             On-demand tour and isolated practice
-├── tutorial-steps.js       Role-specific tutorial instructions
-├── tutorial.css            Tutorial appearance and spotlight
-├── voice.js                Voice search keyword extraction
-├── firebase-config.js      Firebase web app configuration
-├── data/
-│   └── synonyms.js        English, Hindi and Hinglish search synonyms
-├── manifest.webmanifest    PWA installation configuration
-├── sw.js                   Service worker and offline caching
-├── icons/                  PWA icons
-├── firestore.rules         Database access permissions
-├── firebase.json           Firebase CLI configuration
-├── netlify.toml            Deployment configuration
-├── .gitignore              Excludes private credentials and local files
-├── README.md               Project documentation
-├── FEATURES_VERSION.md     Short release history
-└── scripts/
-    ├── items.csv           Initial grocery dataset
-    ├── seed_firestore.py   Initial Firestore import
-    ├── manage_users.py     User creation and role management
-    ├── backup_firestore.py Legacy CSV backup script
-    ├── users.example.csv   Example user configuration
-    └── requirements.txt    Python dependencies
+├── public/                 Published application only
+│   ├── index.html, app.js, smart-search.js
+│   ├── voice.js, tutorial.js, tutorial-steps.js, tutorial.css
+│   ├── firebase-config.js, manifest.webmanifest, sw.js
+│   ├── data/synonyms.js
+│   └── icons/
+├── styles/tailwind.input.css   Build-only source
+├── scripts/                Local admin scripts and seed CSV
+├── firestore.rules, firebase.json
+├── netlify.toml, .gitignore
+├── README.md
+└── FEATURES_VERSION.md
 ```
 
 ## Installation and setup
@@ -90,11 +76,11 @@ Repository access is required.
 
 1. Create a Firebase project and register a web app.
 2. Enable Email/Password authentication and create a Firestore database in production mode.
-3. Copy the web app configuration into `firebase-config.js`.
+3. Copy the web app configuration into `public/firebase-config.js`.
 4. Publish the rules from `firestore.rules` in the Firebase console.
 5. For the local administration scripts, create a service account with appropriate permissions and save its credentials as `serviceAccountKey.json` in the project root.
 
-Never commit service account credentials or user passwords to GitHub.
+Never commit service account credentials or user passwords to GitHub. Keep secrets outside public/, preferably outside the repository, and pass their paths using --key or --users. The seed CSV and admin scripts remain visible in public GitHub history; excluding them from Netlify does not make them private. Rotate any previously exposed credentials.
 
 ### 3. Install Python dependencies and import initial data
 
@@ -110,7 +96,7 @@ Run the seed script only for initial setup on an empty database. It overwrites m
 
 ### 4. Create users
 
-Copy `users.example.csv` to `users.csv` and enter the email, password and role for each account.
+Create a private `scripts/users.csv` with columns `email,password,role`.
 
 ```bash
 python manage_users.py
@@ -123,11 +109,12 @@ Keep `users.csv` private.
 
 ### 5. Run locally
 
-Return to the project root and start a local web server:
+Return to the project root, compile Tailwind and serve only public files:
 
 ```bash
 cd ..
-python -m http.server 8000
+npx --yes tailwindcss@3.4.17 -i ./styles/tailwind.input.css -o ./public/tailwind.css --content './public/index.html,./public/app.js' --minify
+python -m http.server 8000 --directory public
 ```
 
 Open [http://localhost:8000](http://localhost:8000). Add localhost to Firebase Authentication authorized domains if required.
@@ -139,8 +126,8 @@ Connect the GitHub repository to Netlify with the following settings:
 | Setting | Value |
 | --- | --- |
 | Base directory | Repository root |
-| Build command | None |
-| Publish directory | `.` |
+| Build command | Defined in `netlify.toml` |
+| Publish directory | `public` |
 
 Add the deployed Netlify domain to Firebase Authentication authorized domains. Open the deployed app, sign in and install it using the browser's Add to Home Screen option.
 

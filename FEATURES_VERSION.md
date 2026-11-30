@@ -1,5 +1,12 @@
 # Moti Store — Feature Versions
 
+## v2.5.2 — Isolated public deployment (2026-12-01)
+- **Added:** Dedicated public application directory and local secret ignore patterns.
+- **Changed:** Netlify publishes only public/; Tailwind output, local setup and service worker cache version updated.
+- **Removed:** Admin scripts, seed CSV, rules and docs from website deployment; no application features removed.
+- **Tech:** Netlify, Tailwind, Firebase, service worker. No database changes or new dependencies.
+- **Verification:** Static layout and relative references reviewed; live deployment and device tests pending.
+
 ## v2.5.1 — Mode-specific bilingual tutorials (2026-11-29)
 - **Added:** English/Hindi toggle with remembered language and unchanged current step.
 - **Changed:** Help opens the active mode's text-only guide directly; dark red spotlight; tutorial JS and CSS fetched only on demand and cached after first use.
