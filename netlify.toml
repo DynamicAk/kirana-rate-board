@@ -1,7 +1,7 @@
 # Compile Tailwind before publishing the static application.
 [build]
-  command = "npx --yes tailwindcss@3.4.17 -i ./styles/tailwind.input.css -o ./tailwind.css --content './index.html,./app.js' --minify"
-  publish = "."
+  command = "npx --yes tailwindcss@3.4.17 -i ./styles/tailwind.input.css -o ./public/tailwind.css --content './public/index.html,./public/app.js' --minify"
+  publish = "public"
 
 [build.environment]
   NODE_VERSION = "22"
